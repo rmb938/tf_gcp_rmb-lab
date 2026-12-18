@@ -12,6 +12,9 @@ resource "google_iam_workload_identity_pool_provider" "gha_tf_proxmox" {
     "google.subject"          = "assertion.sub"
     "attribute.aud"           = "assertion.aud"
     "attribute.repository_id" = "assertion.repository_id"
+    # "<repository_id>:<environment>", so state write access is tied to the immutable repo ID, not the
+    # repo name in `sub` (a re-created repo with the same name would match `sub`).
+    "attribute.repository_id_environment" = "assertion.repository_id + ':' + ('environment' in assertion ? assertion.environment : '')"
   }
   oidc {
     issuer_uri = "https://token.actions.githubusercontent.com"
@@ -38,9 +41,9 @@ resource "google_storage_bucket_iam_member" "tf_proxmox" {
 }
 
 # Only jobs in the `apply` GitHub Environment (deployment branch: main) may write state and take the lock.
-# Their OIDC `sub` is `repo:<owner>/<repo>:environment:<env>` (the repo uses the default sub claim).
+# Bound on repository_id (immutable), not the name-based `sub`.
 resource "google_storage_bucket_iam_member" "tf_proxmox_apply" {
   bucket = google_storage_bucket.tf_proxmox.name
   role   = "roles/storage.objectAdmin"
-  member = "principal://iam.googleapis.com/${google_iam_workload_identity_pool.github-actions.name}/subject/repo:${data.github_repository.tf_proxmox.full_name}:environment:apply"
+  member = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github-actions.name}/attribute.repository_id_environment/${data.github_repository.tf_proxmox.repo_id}:apply"
 }
