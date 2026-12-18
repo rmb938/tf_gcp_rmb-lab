@@ -1,15 +1,11 @@
 # This repo's own CI: GitHub Actions authenticates with Workload Identity Federation and impersonates a
 # service account, instead of using long-lived service account keys.
 # https://github.com/rmb938/tf_gcp_rmb-lab
-data "github_repository" "tf_gcp_rmb-lab" {
-  full_name = "rmb938/tf_gcp_rmb-lab"
-}
-
 resource "google_iam_workload_identity_pool_provider" "gha_tf_gcp_rmb-lab" {
   workload_identity_pool_id          = google_iam_workload_identity_pool.github-actions.workload_identity_pool_id
   workload_identity_pool_provider_id = "gha-tf-gcp-rmb-lab"
   display_name                       = "gha-tf-gcp-rmb-lab"
-  attribute_condition                = "assertion.repository_id == '${data.github_repository.tf_gcp_rmb-lab.repo_id}'"
+  attribute_condition                = "assertion.repository_id == '${local.github_repository_ids.tf_gcp_rmb-lab}'"
   attribute_mapping = {
     "google.subject"          = "assertion.sub"
     "attribute.aud"           = "assertion.aud"
@@ -51,7 +47,7 @@ resource "google_storage_bucket_iam_member" "tf_gcp_rmb-lab_plan" {
 resource "google_service_account_iam_member" "tf_gcp_rmb-lab_plan" {
   service_account_id = google_service_account.tf_gcp_rmb-lab_plan.name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github-actions.name}/attribute.repository_id/${data.github_repository.tf_gcp_rmb-lab.repo_id}"
+  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github-actions.name}/attribute.repository_id/${local.github_repository_ids.tf_gcp_rmb-lab}"
 }
 
 # Only jobs in the `apply` GitHub Environment (deployment branch: master) may impersonate the Terraform
@@ -59,5 +55,5 @@ resource "google_service_account_iam_member" "tf_gcp_rmb-lab_plan" {
 resource "google_service_account_iam_member" "tf_gcp_rmb-lab_apply" {
   service_account_id = "projects/rmb-lab/serviceAccounts/terraform@rmb-lab.iam.gserviceaccount.com"
   role               = "roles/iam.workloadIdentityUser"
-  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github-actions.name}/attribute.repository_id_environment/${data.github_repository.tf_gcp_rmb-lab.repo_id}:apply"
+  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github-actions.name}/attribute.repository_id_environment/${local.github_repository_ids.tf_gcp_rmb-lab}:apply"
 }
