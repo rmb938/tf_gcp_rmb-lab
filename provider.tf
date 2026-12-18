@@ -1,4 +1,3 @@
 provider "google" {
-  credentials = "secrets/decrypted/terraform-sa.json"
-  project     = "rmb-lab"
+  project = "rmb-lab"
 }
