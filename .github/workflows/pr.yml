@@ -5,16 +5,20 @@ on:
 
 jobs:
   apply:
+    permissions:
+      contents: read
+      id-token: write
+
     name: Terraform Plan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      # TODO: change to workload federation
+      # Workload Identity Federation, impersonating the read-only plan service account. No long-lived keys.
       - uses: 'google-github-actions/auth@v2'
         with:
-          credentials_json: '${{ secrets.GCP_SA_KEY }}'
-          export_environment_variables: true
+          workload_identity_provider: 'projects/455628669441/locations/global/workloadIdentityPools/github-actions/providers/gha-tf-gcp-rmb-lab'
+          service_account: 'tf-gcp-rmb-lab-plan@rmb-lab.iam.gserviceaccount.com'
 
       - name: 'Set up Cloud SDK'
         uses: 'google-github-actions/setup-gcloud@v2'
@@ -23,17 +27,12 @@ jobs:
         with:
           terraform_version: "1.17.3"
 
-      # TODO: switch to something else
-      # The only secrets we have are gcp sa's so we could just store in gha secrets
-      - name: Decrypt SOPS Secrets
-        uses: rmb938/sops-decrypt-action@0.1.0
-        with:
-          secrets-directory: secrets
-
       - name: Terraform Init
         run: |
           terraform init
 
+      # -lock=false: the plan service account can only read the state bucket. The apply re-plans under
+      # the lock, so a PR plan never acts on what it read.
       - name: Terraform Plan
         run: |
-          terraform plan -out=tf.plan
+          terraform plan -lock=false -out=tf.plan
