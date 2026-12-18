@@ -1,0 +1,21 @@
+version: 2
+updates:
+  # Bumps the SHA-pinned actions (and the version comment next to each pin).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  # Bumps provider versions in required_providers and regenerates .terraform.lock.hcl.
+  - package-ecosystem: terraform
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      terraform:
+        patterns:
+          - "*"
