@@ -7,11 +7,11 @@ terraform {
   required_providers {
     google = {
       source  = "hashicorp/google"
-      version = "7.3.0"
+      version = "8.12.0"
     }
     github = {
       source  = "integrations/github"
-      version = "6.6.0"
+      version = "6.13.0"
     }
   }
 }
