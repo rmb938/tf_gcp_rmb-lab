@@ -1,4 +1,2 @@
-# Old SOPS-decrypted SA keys may still sit in local checkouts; never commit them.
-secrets/
 .terraform
 .terraform.lock.hcl
