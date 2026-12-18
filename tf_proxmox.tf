@@ -1,13 +1,9 @@
 # https://github.com/rmb938/tf_proxmox
-data "github_repository" "tf_proxmox" {
-  full_name = "rmb938/tf_proxmox"
-}
-
 resource "google_iam_workload_identity_pool_provider" "gha_tf_proxmox" {
   workload_identity_pool_id          = google_iam_workload_identity_pool.github-actions.workload_identity_pool_id
   workload_identity_pool_provider_id = "gha-tf-proxmox"
   display_name                       = "gha-tf-proxmox"
-  attribute_condition                = "assertion.repository_id == '${data.github_repository.tf_proxmox.repo_id}'"
+  attribute_condition                = "assertion.repository_id == '${local.github_repository_ids.tf_proxmox}'"
   attribute_mapping = {
     "google.subject"          = "assertion.sub"
     "attribute.aud"           = "assertion.aud"
@@ -37,7 +33,7 @@ resource "google_storage_bucket" "tf_proxmox" {
 resource "google_storage_bucket_iam_member" "tf_proxmox" {
   bucket = google_storage_bucket.tf_proxmox.name
   role   = "roles/storage.objectViewer"
-  member = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github-actions.name}/attribute.repository_id/${data.github_repository.tf_proxmox.repo_id}"
+  member = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github-actions.name}/attribute.repository_id/${local.github_repository_ids.tf_proxmox}"
 }
 
 # Only jobs in the `apply` GitHub Environment (deployment branch: main) may write state and take the lock.
@@ -45,5 +41,5 @@ resource "google_storage_bucket_iam_member" "tf_proxmox" {
 resource "google_storage_bucket_iam_member" "tf_proxmox_apply" {
   bucket = google_storage_bucket.tf_proxmox.name
   role   = "roles/storage.objectAdmin"
-  member = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github-actions.name}/attribute.repository_id_environment/${data.github_repository.tf_proxmox.repo_id}:apply"
+  member = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github-actions.name}/attribute.repository_id_environment/${local.github_repository_ids.tf_proxmox}:apply"
 }

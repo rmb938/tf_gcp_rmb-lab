@@ -9,9 +9,5 @@ terraform {
       source  = "hashicorp/google"
       version = "7.3.0"
     }
-    github = {
-      source  = "integrations/github"
-      version = "6.6.0"
-    }
   }
 }
