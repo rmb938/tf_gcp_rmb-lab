@@ -7,6 +7,7 @@
 #   gh api repos/<owner>/<repo> --jq .id
 locals {
   github_repository_ids = {
+    tf_cloudflare           = "256871337"
     tf_gcp_rmb-lab          = "256871259"
     tf_hashicorp_vault      = "840079927"
     tf_hashicorp_vault_apps = "929992146"
