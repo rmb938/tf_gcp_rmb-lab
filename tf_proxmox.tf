@@ -49,7 +49,7 @@ resource "google_storage_bucket_iam_member" "tf_proxmox_apply" {
 # so only project-level principals (the project owner) can reach it.
 resource "google_storage_bucket" "tf_proxmox_sensitive" {
   name          = "rmb-lab-tf_proxmox-sensitive"
-  force_destroy = false
+  force_destroy = true
 
   uniform_bucket_level_access = true
   public_access_prevention    = "enforced"
