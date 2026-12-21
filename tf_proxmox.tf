@@ -43,3 +43,19 @@ resource "google_storage_bucket_iam_member" "tf_proxmox_apply" {
   role   = "roles/storage.objectAdmin"
   member = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github-actions.name}/attribute.repository_id_environment/${local.github_repository_ids.tf_proxmox}:apply"
 }
+
+# State for tf_proxmox's `sensitive/` root (VMs in Proxmox pool `sensitive`, e.g. OpenBao), applied only
+# from the desktop. Deliberately no bucket IAM bindings: tf_proxmox CI must not read or write this state,
+# so only project-level principals (the project owner) can reach it.
+resource "google_storage_bucket" "tf_proxmox_sensitive" {
+  name          = "rmb-lab-tf_proxmox-sensitive"
+  force_destroy = true
+
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+
+  location = "US-CENTRAL1"
+  versioning {
+    enabled = true
+  }
+}
