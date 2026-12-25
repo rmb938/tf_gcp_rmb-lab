@@ -26,6 +26,8 @@ resource "google_storage_bucket" "tf_cloudflare" {
   name          = "rmb-lab-tf_cloudflare"
   force_destroy = true
 
+  public_access_prevention = "enforced"
+
   location = "US-CENTRAL1"
   versioning {
     enabled = true
