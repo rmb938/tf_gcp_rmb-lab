@@ -27,7 +27,9 @@ resource "google_storage_bucket" "tf_cloudflare" {
   name          = "rmb-lab-tf_cloudflare"
   force_destroy = true
 
-  public_access_prevention = "enforced"
+  # IAM only, no ACLs. GCS refuses direct Workload Identity Federation tokens without it.
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
 
   location = "US-CENTRAL1"
   versioning {
