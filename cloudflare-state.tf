@@ -1,9 +1,10 @@
 # tf_cloudflare's Terraform state, and how its CI reaches it.
 # https://github.com/rmb938/tf_cloudflare
 #
-# GitHub Actions authenticates with Workload Identity Federation and impersonates a service account. The
-# repo still runs Terraform 0.13, which can't read external_account credentials but does read an OAuth
-# access token (GOOGLE_OAUTH_ACCESS_TOKEN), and only an impersonated service account gets one.
+# GitHub Actions authenticates with Workload Identity Federation. The repo now runs Terraform 1.x, which
+# reads the WIF credential file, so the federated identity gets bucket access directly (like tf_proxmox).
+# The service accounts below are left from the Terraform 0.13 days, when CI had to impersonate one to get
+# an OAuth access token; they go once the tf_cloudflare workflows stop impersonating.
 resource "google_iam_workload_identity_pool_provider" "gha_tf_cloudflare" {
   workload_identity_pool_id          = google_iam_workload_identity_pool.github-actions.workload_identity_pool_id
   workload_identity_pool_provider_id = "gha-tf-cloudflare"
@@ -32,6 +33,21 @@ resource "google_storage_bucket" "tf_cloudflare" {
   versioning {
     enabled = true
   }
+}
+
+# Any workflow in the repo (including PR branches) can only read state. PR plans run with -lock=false.
+resource "google_storage_bucket_iam_member" "tf_cloudflare_repo" {
+  bucket = google_storage_bucket.tf_cloudflare.name
+  role   = "roles/storage.objectViewer"
+  member = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github-actions.name}/attribute.repository_id/${local.github_repository_ids.tf_cloudflare}"
+}
+
+# Only jobs in the `apply` GitHub Environment (deployment branch: master) may write state and take the lock.
+# Bound on repository_id (immutable), not the name-based `sub`.
+resource "google_storage_bucket_iam_member" "tf_cloudflare_repo_apply" {
+  bucket = google_storage_bucket.tf_cloudflare.name
+  role   = "roles/storage.objectAdmin"
+  member = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github-actions.name}/attribute.repository_id_environment/${local.github_repository_ids.tf_cloudflare}:apply"
 }
 
 # Read-only service account for PR plans. Any workflow in the repo (including PR branches) may impersonate
