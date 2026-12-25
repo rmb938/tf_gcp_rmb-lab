@@ -22,6 +22,7 @@ resource "google_storage_bucket" "tf_hashicorp_vault" {
   force_destroy = true
 
   uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
 
   location = "US-CENTRAL1"
   versioning {
