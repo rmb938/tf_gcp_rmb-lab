@@ -6,7 +6,12 @@ PR plans impersonate the read-only `tf-gcp-rmb-lab-plan@` service account; appli
 `apply` environment and impersonate `terraform@`.
 
 ## Requirements
-  * GCS state bucket `rmb-lab-tf_gcp`
+  * GCS state bucket `rmb-lab-tf_gcp`, made by hand (it holds this repo's own state, so Terraform doesn't
+    manage it). Keep it set up like the buckets defined here:
+    * uniform bucket-level access on (IAM only, no ACLs)
+    * public access prevention `enforced`
+    * versioning on
+    * `tf-gcp-rmb-lab-plan@` gets `Storage Object Viewer` on the bucket (PR plans read state)
   * `terraform@` service account (applies)
     * `Service Account Admin`
     * `Storage Admin`
