@@ -11,6 +11,12 @@ PR plans impersonate the read-only `tf-gcp-rmb-lab-plan@` service account; appli
     * uniform bucket-level access on (IAM only, no ACLs)
     * public access prevention `enforced`
     * versioning on
+    * lifecycle rule: delete a noncurrent version once it is 90 days old and 10 newer versions exist, set with
+      `gcloud storage buckets update gs://rmb-lab-tf_gcp --lifecycle-file=lifecycle.json`:
+      ```json
+      {"rule": [{"action": {"type": "Delete"},
+                 "condition": {"isLive": false, "daysSinceNoncurrentTime": 90, "numNewerVersions": 10}}]}
+      ```
     * `tf-gcp-rmb-lab-plan@` gets `Storage Object Viewer` on the bucket (PR plans read state)
   * `terraform@` service account (applies)
     * `Service Account Admin`

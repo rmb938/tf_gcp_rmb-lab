@@ -28,6 +28,18 @@ resource "google_storage_bucket" "tf_hashicorp_vault" {
   versioning {
     enabled = true
   }
+
+  # Delete an old (noncurrent) version once it is 90 days old and 10 newer versions exist (both must hold).
+  lifecycle_rule {
+    action {
+      type = "Delete"
+    }
+    condition {
+      with_state                 = "ARCHIVED"
+      days_since_noncurrent_time = 90
+      num_newer_versions         = 10
+    }
+  }
 }
 
 # Any workflow in the repo (including PR branches) can only read state. PR plans run with -lock=false.
